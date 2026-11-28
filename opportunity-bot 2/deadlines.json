@@ -1,0 +1,122 @@
+{
+  "_notes": "Dates marked approx=true are patterns from earlier cycles or third-party listings. Confirm each on the official page, then edit the date and set approx to false.",
+  "deadlines": [
+    {
+      "name": "CYBERSURE applications open",
+      "date": "2026-11-16",
+      "kind": "opens",
+      "approx": false,
+      "url": "https://cybersure-master.eu/",
+      "country": "Erasmus Mundus (multi-country)",
+      "university": "CYBERSURE"
+    },
+    {
+      "name": "CYBERSURE deadline (23:59 GMT+1)",
+      "date": "2027-01-04",
+      "kind": "deadline",
+      "approx": false,
+      "url": "https://cybersure-master.eu/",
+      "country": "Erasmus Mundus (multi-country)",
+      "university": "CYBERSURE"
+    },
+    {
+      "name": "Stipendium Hungaricum 2027/28 call (last call opened Nov 17, 2025)",
+      "date": "2026-11-17",
+      "kind": "opens",
+      "approx": true,
+      "url": "https://abuja.mfa.gov.hu/en/articles/general-information-and-faq-of-the-stipendium-hungaricum-scholarship-program",
+      "country": "Hungary",
+      "university": "Stipendium Hungaricum (scholarship)"
+    },
+    {
+      "name": "Stipendium Hungaricum deadline (last cycle: Jan 15, 14:00 CET)",
+      "date": "2027-01-15",
+      "kind": "deadline",
+      "approx": true,
+      "url": "https://abuja.mfa.gov.hu/en/articles/general-information-and-faq-of-the-stipendium-hungaricum-scholarship-program",
+      "country": "Hungary",
+      "university": "Stipendium Hungaricum (scholarship)"
+    },
+    {
+      "name": "University of Turku master's deadline (2025 cycle was Jan 22)",
+      "date": "2027-01-22",
+      "kind": "deadline",
+      "approx": true,
+      "url": "https://www.utu.fi/en/study-at-utu/apply-to-masters-programmes",
+      "country": "Finland",
+      "university": "University of Turku"
+    },
+    {
+      "name": "TalTech applications open (2026 pattern)",
+      "date": "2027-02-01",
+      "kind": "opens",
+      "approx": true,
+      "url": "https://taltech.ee/en/admission/",
+      "country": "Estonia",
+      "university": "TalTech"
+    },
+    {
+      "name": "ATU September 2027 applications open (expected)",
+      "date": "2027-02-01",
+      "kind": "opens",
+      "approx": true,
+      "url": "https://noneuapply.atu.ie/",
+      "country": "Ireland",
+      "university": "ATU"
+    },
+    {
+      "name": "Vilnius University Arqus deadline (earlier cycle)",
+      "date": "2027-03-15",
+      "kind": "deadline",
+      "approx": true,
+      "url": "https://apply.vu.lt/courses/course/193",
+      "country": "Lithuania",
+      "university": "Vilnius University"
+    },
+    {
+      "name": "TalTech non-EU deadline (2026 pattern)",
+      "date": "2027-04-01",
+      "kind": "deadline",
+      "approx": true,
+      "url": "https://taltech.ee/en/admission/",
+      "country": "Estonia",
+      "university": "TalTech"
+    },
+    {
+      "name": "Masaryk University applications open (2024/25 pattern: Dec 15)",
+      "date": "2026-12-15",
+      "kind": "opens",
+      "approx": true,
+      "url": "https://muni.cz/en/bachelors-and-masters-study-programmes/25281-software-systems-and-services-management",
+      "country": "Czech Republic",
+      "university": "Masaryk University"
+    },
+    {
+      "name": "Masaryk University deadline (2024/25 pattern: Apr 15)",
+      "date": "2027-04-15",
+      "kind": "deadline",
+      "approx": true,
+      "url": "https://muni.cz/en/bachelors-and-masters-study-programmes/25281-software-systems-and-services-management",
+      "country": "Czech Republic",
+      "university": "Masaryk University"
+    },
+    {
+      "name": "Czech University of Life Sciences deadline (2026 round 2 ended Apr 30)",
+      "date": "2027-04-30",
+      "kind": "deadline",
+      "approx": true,
+      "url": "https://study.czu.cz/?p=509",
+      "country": "Czech Republic",
+      "university": "Czech University of Life Sciences"
+    },
+    {
+      "name": "ATU visa-requiring deadline for September (listing says 1 May)",
+      "date": "2027-05-01",
+      "kind": "deadline",
+      "approx": true,
+      "url": "https://noneuapply.atu.ie/courses/course/343-msc-master-science-computing-cybersecurity",
+      "country": "Ireland",
+      "university": "ATU"
+    }
+  ]
+}
