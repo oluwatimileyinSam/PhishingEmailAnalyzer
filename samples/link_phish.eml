@@ -1,3 +1,8 @@
+Received: from mx.mail.example (mx.mail.example [10.0.0.5])
+        by inbox.mail.example; Tue, 10 Nov 2026 07:42:05 +0000
+Received: from mail.northwind-secure.example (unknown [203.0.113.45])
+        by mx.mail.example; Tue, 10 Nov 2026 07:42:03 +0000
+Return-Path: <bounce@northwind-secure.example>
 From: "Northwind Bank Security" <security@northwindbank.example>
 To: customer@mail.example
 Subject: Your account will be locked in 24 hours
