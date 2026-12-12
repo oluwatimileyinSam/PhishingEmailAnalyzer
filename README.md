@@ -6,7 +6,7 @@ A defensive security toolkit written in Python. It checks emails and files for s
 
 ## What it does
 
-1. Email analyzer: scores a saved email (.eml) and explains why. It checks SPF, DKIM and DMARC results, lookalike senders, Reply-To mismatches, bad links, pressure wording and risky attachments.
+1. Email analyzer: scores a saved email (.eml) and explains why. It checks SPF, DKIM and DMARC results, lookalike senders, Reply-To mismatches, bad links, pressure wording and risky attachments. It also pulls out the IOCs for a ticket, tags the email with MITRE ATT&CK techniques and can save the result as a text report.
 2. File scanner: checks any file by its real type, name, PDF actions, script patterns, Office macros and archive contents. An optional VirusTotal lookup sends only the file hash, never the file.
 3. Mailbox watcher: reads a test Outlook mailbox through Microsoft Graph with read only permissions. It reports risky inbox rules (a common sign of account takeover), checks new mail and attachments, and spots clone phishing. Alerts go to Telegram.
 4. Web dashboard: watcher status, alert history, and pages to scan an email or a file. Login protected.
@@ -44,8 +44,43 @@ Open http://127.0.0.1:5001 and log in. To see the dashboard with fake data:
 Command line:
 
     python3 analyzer.py samples/bank_change.eml
+    python3 analyzer.py samples/link_phish.eml --report
     python3 make_test_files.py
     python3 file_scanner.py file_samples/report.pdf
+
+## IOC extraction, MITRE tags and reports
+
+Every email scan ends with a MITRE ATT&CK section and an IOC block ready to paste into a ticket:
+
+1. Sender IP: the first outside IP in the Received headers, read from the bottom up. Private ranges (10.x, 172.16-31.x, 192.168.x, 127.x) are skipped.
+2. Domains: from the From, Reply-To and Return-Path headers and every link.
+3. URLs: every link in the email body.
+4. Attachment SHA256: one hash per attachment, ready for a VirusTotal search.
+
+MITRE ATT&CK tags:
+
+1. T1566.001 Phishing: Spearphishing Attachment, when an attachment check fires.
+2. T1566.002 Phishing: Spearphishing Link, when a link or password check fires.
+
+Add `--report` to save the full result to `reports/<email name>_<date>_<time>.txt`. The reports folder is ignored by Git.
+
+Example from `python3 analyzer.py samples/link_phish.eml`:
+
+    MITRE ATT&CK:
+      T1566.001  Phishing: Spearphishing Attachment
+      T1566.002  Phishing: Spearphishing Link
+
+    ===== IOCs (copy into ticket) =====
+    Sender IP: 203.0.113.45
+    Domains:
+      northwindbank.example
+      northwind-secure.example
+    URLs:
+      http://198.51.100.23/login
+      https://www.northwindbank.example/login
+    Attachment SHA256:
+      a13a5c284de182861e003fbb219adb3ef1f128fad8e3e81fe3eb6287ff68bf23  Statement_Nov.pdf.exe
+    ===================================
 
 ## More
 
@@ -56,7 +91,7 @@ Command line:
 
 ## Skills shown
 
-Phishing analysis, email header analysis (SPF, DKIM, DMARC), malware file triage, Microsoft Graph API, inbox rule monitoring, alerting with Telegram, Flask, SQLite, secure secret handling with environment variables.
+Phishing analysis, email header analysis (SPF, DKIM, DMARC), IOC extraction, MITRE ATT&CK mapping, malware file triage, Microsoft Graph API, inbox rule monitoring, alerting with Telegram, Flask, SQLite, secure secret handling with environment variables.
 
 ## Honest limits
 
