@@ -1,3 +1,5 @@
+import hashlib
+import ipaddress
 import re
 import sys
 from email import policy
@@ -220,6 +222,120 @@ def check_attachments(msg):
     return findings
 
 
+INTERNAL_NETWORKS = [
+    ipaddress.ip_network("10.0.0.0/8"),
+    ipaddress.ip_network("172.16.0.0/12"),
+    ipaddress.ip_network("192.168.0.0/16"),
+    ipaddress.ip_network("127.0.0.0/8"),
+    ipaddress.ip_network("169.254.0.0/16"),
+]
+
+
+def is_internal_ip(text):
+    try:
+        ip = ipaddress.ip_address(text)
+    except ValueError:
+        return True
+    for network in INTERNAL_NETWORKS:
+        if ip in network:
+            return True
+    return False
+
+
+def find_sender_ip(msg):
+    # Received headers are added on top by each server, so the last one
+    # is the first hop. The first outside IP from the bottom is the sender.
+    received = msg.get_all("Received") or []
+    for header in reversed(received):
+        ips = re.findall(r"\[?(\d{1,3}(?:\.\d{1,3}){3})\]?", str(header))
+        for ip in ips:
+            if not is_internal_ip(ip):
+                return ip
+    return None
+
+
+def find_urls(msg):
+    urls = []
+    html = get_html(msg)
+    found = re.findall(r"""href=["']([^"']+)["']""", html, re.I)
+    found = found + re.findall(r"""https?://[^\s"'<>]+""", html, re.I)
+    for url in found:
+        url = url.strip()
+        if url.lower().startswith("mailto:"):
+            continue
+        if url not in urls:
+            urls.append(url)
+    return urls
+
+
+def find_domains(msg, urls):
+    domains = []
+    for name in ["From", "Reply-To", "Return-Path"]:
+        value = msg[name]
+        if value is None:
+            continue
+        address = parseaddr(str(value))[1]
+        domain = get_domain(address)
+        if domain and domain not in domains:
+            domains.append(domain)
+
+    for url in urls:
+        host = get_host(url)
+        if not host:
+            continue
+        if re.fullmatch(r"\d{1,3}(\.\d{1,3}){3}", host):
+            continue
+        if host not in domains:
+            domains.append(host)
+    return domains
+
+
+def find_hashes(msg):
+    hashes = []
+    for part in msg.iter_attachments():
+        data = part.get_payload(decode=True)
+        if data is None:
+            continue
+        filename = part.get_filename() or "no name"
+        sha256 = hashlib.sha256(data).hexdigest()
+        hashes.append((filename, sha256))
+    return hashes
+
+
+def extract_iocs(msg):
+    urls = find_urls(msg)
+    return {
+        "sender_ip": find_sender_ip(msg),
+        "domains": find_domains(msg, urls),
+        "urls": urls,
+        "hashes": find_hashes(msg),
+    }
+
+
+def print_iocs(iocs):
+    print("===== IOCs (copy into ticket) =====")
+    print("Sender IP:", iocs["sender_ip"] or "not found")
+    print("Domains:")
+    if iocs["domains"]:
+        for domain in iocs["domains"]:
+            print("  " + domain)
+    else:
+        print("  none")
+    print("URLs:")
+    if iocs["urls"]:
+        for url in iocs["urls"]:
+            print("  " + url)
+    else:
+        print("  none")
+    print("Attachment SHA256:")
+    if iocs["hashes"]:
+        for filename, sha256 in iocs["hashes"]:
+            print("  " + sha256 + "  " + filename)
+    else:
+        print("  none")
+    print("===================================")
+
+
 def get_level(score):
     if score >= 60:
         return "HIGH"
@@ -295,6 +411,7 @@ def analyze_email(msg):
         "level": level,
         "findings": findings,
         "advice": advice,
+        "iocs": extract_iocs(msg),
     }
 
 
@@ -325,6 +442,9 @@ def main():
     else:
         for line in result["advice"]:
             print(line)
+
+    print()
+    print_iocs(result["iocs"])
 
 
 if __name__ == "__main__":
