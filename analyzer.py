@@ -340,6 +340,45 @@ def format_iocs(iocs):
     return lines
 
 
+MITRE_ATTACHMENT = ("T1566.001", "Phishing: Spearphishing Attachment")
+MITRE_LINK = ("T1566.002", "Phishing: Spearphishing Link")
+
+
+def map_mitre(findings, iocs):
+    tags = []
+    reasons = ""
+    for points, reason in findings:
+        reasons = reasons + " " + reason.lower()
+
+    if not findings:
+        return tags
+
+    attachment_words = ["attachment", "macro", "double extension"]
+    for word in attachment_words:
+        if word in reasons and iocs["hashes"]:
+            tags.append(MITRE_ATTACHMENT)
+            break
+
+    link_words = ["link ", "raw ip", "url shortener", "password or login"]
+    for word in link_words:
+        if word in reasons and iocs["urls"]:
+            tags.append(MITRE_LINK)
+            break
+
+    return tags
+
+
+def format_mitre(tags):
+    lines = []
+    lines.append("MITRE ATT&CK:")
+    if tags:
+        for technique_id, name in tags:
+            lines.append("  " + technique_id + "  " + name)
+    else:
+        lines.append("  none")
+    return lines
+
+
 def get_level(score):
     if score >= 60:
         return "HIGH"
@@ -408,6 +447,8 @@ def analyze_email(msg):
             "Still verify anything about money or passwords by a call or in person.",
         ]
 
+    iocs = extract_iocs(msg)
+
     return {
         "from": str(msg["From"]),
         "subject": str(msg["Subject"]),
@@ -415,7 +456,8 @@ def analyze_email(msg):
         "level": level,
         "findings": findings,
         "advice": advice,
-        "iocs": extract_iocs(msg),
+        "iocs": iocs,
+        "mitre": map_mitre(findings, iocs),
     }
 
 
@@ -441,6 +483,8 @@ def format_report(result):
         for line in result["advice"]:
             lines.append(line)
 
+    lines.append("")
+    lines = lines + format_mitre(result["mitre"])
     lines.append("")
     lines = lines + format_iocs(result["iocs"])
     return "\n".join(lines)
