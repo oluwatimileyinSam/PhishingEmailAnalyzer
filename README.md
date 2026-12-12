@@ -20,7 +20,7 @@ A defensive security toolkit written in Python. It checks emails and files for s
 ## Quick start
 
 ```
-git clone https://github.com/YOUR_USERNAME/email-phishing-analyzer.git
+git clone github.com/oluwatimileyinSam/EmailThreatAnalyzer.git
 cd email-phishing-analyzer
 python3 -m venv venv
 source venv/bin/activate
