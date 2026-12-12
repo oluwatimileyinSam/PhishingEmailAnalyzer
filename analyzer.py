@@ -1,7 +1,9 @@
 import hashlib
 import ipaddress
+import os
 import re
 import sys
+from datetime import datetime
 from email import policy
 from email.parser import BytesParser
 from email.utils import parseaddr
@@ -312,28 +314,30 @@ def extract_iocs(msg):
     }
 
 
-def print_iocs(iocs):
-    print("===== IOCs (copy into ticket) =====")
-    print("Sender IP:", iocs["sender_ip"] or "not found")
-    print("Domains:")
+def format_iocs(iocs):
+    lines = []
+    lines.append("===== IOCs (copy into ticket) =====")
+    lines.append("Sender IP: " + (iocs["sender_ip"] or "not found"))
+    lines.append("Domains:")
     if iocs["domains"]:
         for domain in iocs["domains"]:
-            print("  " + domain)
+            lines.append("  " + domain)
     else:
-        print("  none")
-    print("URLs:")
+        lines.append("  none")
+    lines.append("URLs:")
     if iocs["urls"]:
         for url in iocs["urls"]:
-            print("  " + url)
+            lines.append("  " + url)
     else:
-        print("  none")
-    print("Attachment SHA256:")
+        lines.append("  none")
+    lines.append("Attachment SHA256:")
     if iocs["hashes"]:
         for filename, sha256 in iocs["hashes"]:
-            print("  " + sha256 + "  " + filename)
+            lines.append("  " + sha256 + "  " + filename)
     else:
-        print("  none")
-    print("===================================")
+        lines.append("  none")
+    lines.append("===================================")
+    return lines
 
 
 def get_level(score):
@@ -415,36 +419,68 @@ def analyze_email(msg):
     }
 
 
-def main():
-    if len(sys.argv) < 2:
-        print("Usage: python3 analyzer.py samples/safe.eml")
-        return
-
-    msg = load_email(sys.argv[1])
-    result = analyze_email(msg)
-
-    print("From:", result["from"])
-    print("Subject:", result["subject"])
-    print()
-    print("Risk score:", result["score"], "/ 100 (" + result["level"] + ")")
-    print()
+def format_report(result):
+    lines = []
+    lines.append("From: " + result["from"])
+    lines.append("Subject: " + result["subject"])
+    lines.append("")
+    lines.append("Risk score: " + str(result["score"]) + " / 100 (" + result["level"] + ")")
+    lines.append("")
 
     if result["findings"]:
-        print("Reasons:")
+        lines.append("Reasons:")
         for points, reason in result["findings"]:
-            print("  +" + str(points), reason)
-        print()
-        print("What to do:")
+            lines.append("  +" + str(points) + " " + reason)
+        lines.append("")
+        lines.append("What to do:")
         number = 1
         for line in result["advice"]:
-            print("  " + str(number) + ".", line)
+            lines.append("  " + str(number) + ". " + line)
             number = number + 1
     else:
         for line in result["advice"]:
-            print(line)
+            lines.append(line)
 
-    print()
-    print_iocs(result["iocs"])
+    lines.append("")
+    lines = lines + format_iocs(result["iocs"])
+    return "\n".join(lines)
+
+
+def save_report(email_path, text):
+    os.makedirs("reports", exist_ok=True)
+    name = os.path.splitext(os.path.basename(email_path))[0]
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    report_path = os.path.join("reports", name + "_" + stamp + ".txt")
+
+    header = "Email Threat Analyzer report\n"
+    header = header + "File: " + email_path + "\n"
+    header = header + "Scanned: " + datetime.now().strftime("%Y-%m-%d %H:%M:%S") + "\n\n"
+
+    with open(report_path, "w", encoding="utf-8") as f:
+        f.write(header + text + "\n")
+    return report_path
+
+
+def main():
+    args = sys.argv[1:]
+    want_report = "--report" in args
+    paths = [arg for arg in args if arg != "--report"]
+
+    if not paths:
+        print("Usage: python3 analyzer.py samples/safe.eml [--report]")
+        return
+
+    email_path = paths[0]
+    msg = load_email(email_path)
+    result = analyze_email(msg)
+
+    text = format_report(result)
+    print(text)
+
+    if want_report:
+        report_path = save_report(email_path, text)
+        print()
+        print("Report saved to " + report_path)
 
 
 if __name__ == "__main__":
