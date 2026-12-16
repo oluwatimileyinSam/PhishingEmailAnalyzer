@@ -1,5 +1,7 @@
 # Email Threat Analyzer
 
+[![tests](https://github.com/oluwatimileyinSam/PhishingEmailAnalyzer/actions/workflows/tests.yml/badge.svg)](https://github.com/oluwatimileyinSam/PhishingEmailAnalyzer/actions/workflows/tests.yml)
+
 A defensive security toolkit written in Python. It checks emails and files for signs of phishing and malware, watches a test Outlook mailbox for risky changes, sends alerts to Telegram, and shows results on a small web dashboard. It warns and advises. It never blocks or deletes anything.
 
 ![Dashboard](docs/images/dashboard.png)
@@ -81,6 +83,12 @@ Example from `python3 analyzer.py samples/link_phish.eml`:
     Attachment SHA256:
       a13a5c284de182861e003fbb219adb3ef1f128fad8e3e81fe3eb6287ff68bf23  Statement_Nov.pdf.exe
     ===================================
+
+## Running tests
+
+46 unit tests cover the email analyzer (using the sample emails in samples/) and the file scanner. VirusTotal is mocked, so no API key or network is needed. GitHub Actions runs them on every push.
+
+    python3 -m unittest discover -s tests -v
 
 ## More
 
