@@ -1,0 +1,196 @@
+"""Tests for analyzer.py. They read the sample emails in samples/ and need
+no API keys and no network. Run them with:
+
+    python3 -m unittest discover -s tests -v
+"""
+import io
+import os
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from email.message import EmailMessage
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+import analyzer  # noqa: E402
+
+SAMPLES = os.path.join(ROOT, "samples")
+
+
+def scan(name):
+    msg = analyzer.load_email(os.path.join(SAMPLES, name))
+    return analyzer.analyze_email(msg)
+
+
+def reasons(result):
+    return " ".join(reason for points, reason in result["findings"])
+
+
+class TestSafeEmail(unittest.TestCase):
+    def setUp(self):
+        self.result = scan("safe.eml")
+
+    def test_no_warnings(self):
+        self.assertEqual(self.result["score"], 0)
+        self.assertEqual(self.result["level"], "NO WARNINGS")
+        self.assertEqual(self.result["findings"], [])
+
+    def test_no_mitre_tags(self):
+        self.assertEqual(self.result["mitre"], [])
+
+    def test_advice_still_says_verify(self):
+        self.assertIn("does not mean the email is safe", self.result["advice"][0])
+
+
+class TestBankChangeEmail(unittest.TestCase):
+    def setUp(self):
+        self.result = scan("bank_change.eml")
+        self.text = reasons(self.result)
+
+    def test_high_risk(self):
+        self.assertEqual(self.result["score"], 100)
+        self.assertEqual(self.result["level"], "HIGH")
+
+    def test_auth_failures(self):
+        self.assertIn("SPF failed", self.text)
+        self.assertIn("DKIM missing", self.text)
+        self.assertIn("DMARC failed", self.text)
+
+    def test_reply_to_mismatch(self):
+        self.assertIn("Reply To goes to a different domain (mailbox.example)", self.text)
+
+    def test_lookalike_display_name(self):
+        self.assertIn("Display name uses 'northwind'", self.text)
+
+    def test_payment_and_no_verify_wording(self):
+        self.assertIn("Payment or bank detail request", self.text)
+        self.assertIn("Tells you not to verify by phone", self.text)
+
+    def test_payment_advice(self):
+        advice = " ".join(self.result["advice"])
+        self.assertIn("Before any payment or bank detail change", advice)
+
+    def test_iocs(self):
+        iocs = self.result["iocs"]
+        self.assertEqual(iocs["domains"], ["northwlndco.example", "mailbox.example"])
+        self.assertEqual(iocs["urls"], [])
+        self.assertEqual(iocs["hashes"], [])
+
+
+class TestLinkPhishEmail(unittest.TestCase):
+    def setUp(self):
+        self.result = scan("link_phish.eml")
+        self.text = reasons(self.result)
+
+    def test_high_risk(self):
+        self.assertEqual(self.result["level"], "HIGH")
+
+    def test_hidden_link_and_raw_ip(self):
+        self.assertIn("Link text shows northwindbank.example but the link goes to 198.51.100.23", self.text)
+        self.assertIn("raw IP address (198.51.100.23)", self.text)
+
+    def test_double_extension_attachment(self):
+        self.assertIn("Double extension in attachment name (Statement_Nov.pdf.exe)", self.text)
+
+    def test_password_wording(self):
+        self.assertIn("Asks for a password or login", self.text)
+
+    def test_mitre_tags(self):
+        ids = [technique_id for technique_id, name in self.result["mitre"]]
+        self.assertEqual(ids, ["T1566.001", "T1566.002"])
+
+    def test_sender_ip_skips_internal_hops(self):
+        self.assertEqual(self.result["iocs"]["sender_ip"], "203.0.113.45")
+
+    def test_urls_and_hash(self):
+        iocs = self.result["iocs"]
+        self.assertIn("http://198.51.100.23/login", iocs["urls"])
+        self.assertEqual(len(iocs["hashes"]), 1)
+        filename, sha256 = iocs["hashes"][0]
+        self.assertEqual(filename, "Statement_Nov.pdf.exe")
+        self.assertEqual(len(sha256), 64)
+
+
+class TestMacroAttachmentEmail(unittest.TestCase):
+    def setUp(self):
+        self.result = scan("macro_attachment.eml")
+
+    def test_low_risk_macro(self):
+        self.assertEqual(self.result["score"], 15)
+        self.assertEqual(self.result["level"], "LOW")
+        self.assertIn("Macro enabled Office file (Invoice_Nov.docm)", reasons(self.result))
+
+    def test_attachment_tag_only(self):
+        ids = [technique_id for technique_id, name in self.result["mitre"]]
+        self.assertEqual(ids, ["T1566.001"])
+
+
+class TestHelpers(unittest.TestCase):
+    def test_get_level(self):
+        self.assertEqual(analyzer.get_level(0), "NO WARNINGS")
+        self.assertEqual(analyzer.get_level(29), "LOW")
+        self.assertEqual(analyzer.get_level(30), "MEDIUM")
+        self.assertEqual(analyzer.get_level(60), "HIGH")
+
+    def test_get_host(self):
+        self.assertEqual(analyzer.get_host("https://www.Example.com/login"), "example.com")
+        self.assertEqual(analyzer.get_host("example.com/path"), "example.com")
+
+    def test_get_extensions(self):
+        self.assertEqual(analyzer.get_extensions("Invoice.pdf.exe"), [".pdf", ".exe"])
+        self.assertEqual(analyzer.get_extensions("README"), [])
+
+    def test_internal_ips(self):
+        self.assertTrue(analyzer.is_internal_ip("10.1.2.3"))
+        self.assertTrue(analyzer.is_internal_ip("192.168.0.5"))
+        self.assertFalse(analyzer.is_internal_ip("203.0.113.45"))
+
+    def test_url_shortener(self):
+        msg = EmailMessage()
+        msg["From"] = "a@example.com"
+        msg["Subject"] = "hi"
+        msg.set_content('<a href="https://bit.ly/abc">click</a>', subtype="html")
+        findings = analyzer.check_links(msg)
+        self.assertEqual(len(findings), 1)
+        self.assertIn("URL shortener (bit.ly)", findings[0][1])
+
+    def test_score_is_capped_at_100(self):
+        result = scan("link_phish.eml")
+        total = sum(points for points, reason in result["findings"])
+        self.assertGreater(total, 100)
+        self.assertEqual(result["score"], 100)
+
+
+class TestReportOutput(unittest.TestCase):
+    def test_format_report_sections(self):
+        text = analyzer.format_report(scan("link_phish.eml"))
+        self.assertIn("Risk score: 100 / 100 (HIGH)", text)
+        self.assertIn("MITRE ATT&CK:", text)
+        self.assertIn("===== IOCs (copy into ticket) =====", text)
+
+    def test_main_with_report_flag_saves_file(self):
+        path = os.path.join(SAMPLES, "safe.eml")
+        old_cwd = os.getcwd()
+        old_argv = sys.argv
+        with tempfile.TemporaryDirectory() as tmp:
+            os.chdir(tmp)
+            sys.argv = ["analyzer.py", path, "--report"]
+            output = io.StringIO()
+            try:
+                with redirect_stdout(output):
+                    analyzer.main()
+            finally:
+                os.chdir(old_cwd)
+                sys.argv = old_argv
+            printed = output.getvalue()
+            self.assertIn("Risk score: 0 / 100 (NO WARNINGS)", printed)
+            self.assertIn("Report saved to reports", printed)
+            saved = os.listdir(os.path.join(tmp, "reports"))
+            self.assertEqual(len(saved), 1)
+            self.assertTrue(saved[0].startswith("safe_"))
+
+
+if __name__ == "__main__":
+    unittest.main()
