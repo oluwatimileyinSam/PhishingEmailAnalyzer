@@ -346,20 +346,28 @@ def defang_reason(reason):
     return defang_text(reason)
 
 
-def format_iocs(iocs):
+def keep_raw(text):
+    return text
+
+
+def format_iocs(iocs, raw=False):
+    clean = keep_raw if raw else defang
     lines = []
-    lines.append("===== IOCs (copy into ticket) =====")
-    lines.append("Sender IP: " + defang(iocs["sender_ip"] or "not found"))
+    if raw:
+        lines.append("===== IOCs (RAW, live links, do not paste) =====")
+    else:
+        lines.append("===== IOCs (copy into ticket) =====")
+    lines.append("Sender IP: " + clean(iocs["sender_ip"] or "not found"))
     lines.append("Domains:")
     if iocs["domains"]:
         for domain in iocs["domains"]:
-            lines.append("  " + defang(domain))
+            lines.append("  " + clean(domain))
     else:
         lines.append("  none")
     lines.append("URLs:")
     if iocs["urls"]:
         for url in iocs["urls"]:
-            lines.append("  " + defang(url))
+            lines.append("  " + clean(url))
     else:
         lines.append("  none")
     lines.append("Attachment SHA256:")
@@ -493,10 +501,12 @@ def analyze_email(msg):
     }
 
 
-def format_report(result):
+def format_report(result, raw=False):
+    clean = keep_raw if raw else defang_text
+    clean_reason = keep_raw if raw else defang_reason
     lines = []
-    lines.append("From: " + defang_text(result["from"]))
-    lines.append("Subject: " + defang_text(result["subject"]))
+    lines.append("From: " + clean(result["from"]))
+    lines.append("Subject: " + clean(result["subject"]))
     lines.append("")
     lines.append("Risk score: " + str(result["score"]) + " / 100 (" + result["level"] + ")")
     lines.append("")
@@ -504,7 +514,7 @@ def format_report(result):
     if result["findings"]:
         lines.append("Reasons:")
         for points, reason in result["findings"]:
-            lines.append("  +" + str(points) + " " + defang_reason(reason))
+            lines.append("  +" + str(points) + " " + clean_reason(reason))
         lines.append("")
         lines.append("What to do:")
         number = 1
@@ -518,7 +528,7 @@ def format_report(result):
     lines.append("")
     lines = lines + format_mitre(result["mitre"])
     lines.append("")
-    lines = lines + format_iocs(result["iocs"])
+    lines = lines + format_iocs(result["iocs"], raw)
     return "\n".join(lines)
 
 
@@ -540,17 +550,18 @@ def save_report(email_path, text):
 def main():
     args = sys.argv[1:]
     want_report = "--report" in args
-    paths = [arg for arg in args if arg != "--report"]
+    want_raw = "--raw" in args
+    paths = [arg for arg in args if arg not in ("--report", "--raw")]
 
     if not paths:
-        print("Usage: python3 analyzer.py samples/safe.eml [--report]")
+        print("Usage: python3 analyzer.py samples/safe.eml [--report] [--raw]")
         return
 
     email_path = paths[0]
     msg = load_email(email_path)
     result = analyze_email(msg)
 
-    text = format_report(result)
+    text = format_report(result, want_raw)
     print(text)
 
     if want_report:
