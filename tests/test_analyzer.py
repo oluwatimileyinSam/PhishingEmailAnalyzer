@@ -192,5 +192,53 @@ class TestReportOutput(unittest.TestCase):
             self.assertTrue(saved[0].startswith("safe_"))
 
 
+class TestDefang(unittest.TestCase):
+    def test_url_domain_and_ip(self):
+        self.assertEqual(analyzer.defang("https://evil.example/a.php"), "hxxps[://]evil[.]example/a[.]php")
+        self.assertEqual(analyzer.defang("HTTP://evil.example"), "hxxp[://]evil[.]example")
+        self.assertEqual(analyzer.defang("evil.example"), "evil[.]example")
+        self.assertEqual(analyzer.defang("203.0.113.45"), "203[.]0[.]113[.]45")
+
+    def test_url_inside_a_url(self):
+        url = "https://a.example/?next=https://b.example"
+        self.assertEqual(analyzer.defang(url), "hxxps[://]a[.]example/?next=https[://]b[.]example")
+
+    def test_text_keeps_normal_words(self):
+        self.assertEqual(analyzer.defang_text("Pay 1.50 now. See evil.example"), "Pay 1.50 now. See evil[.]example")
+
+    def test_report_has_no_live_links(self):
+        text = analyzer.format_report(scan("link_phish.eml"))
+        self.assertIn("hxxp[://]198[.]51[.]100[.]23/login", text)
+        self.assertIn("security@northwindbank[.]example", text)
+        for live in ["http://", "https://", "198.51.100.23", "203.0.113.45", "northwindbank.example"]:
+            self.assertNotIn(live, text)
+
+    def test_attachment_names_stay_readable(self):
+        text = analyzer.format_report(scan("link_phish.eml"))
+        self.assertIn("attachment name (Statement_Nov.pdf.exe)", text)
+
+    def test_scan_result_is_not_changed(self):
+        result = scan("link_phish.eml")
+        analyzer.format_report(result)
+        self.assertIn("http://198.51.100.23/login", result["iocs"]["urls"])
+
+    def test_raw_report_keeps_live_links(self):
+        text = analyzer.format_report(scan("link_phish.eml"), raw=True)
+        self.assertIn("http://198.51.100.23/login", text)
+        self.assertIn("RAW, live links, do not paste", text)
+        self.assertNotIn("[.]", text)
+
+    def test_raw_flag_on_command_line(self):
+        old_argv = sys.argv
+        sys.argv = ["analyzer.py", "--raw", os.path.join(SAMPLES, "link_phish.eml")]
+        output = io.StringIO()
+        try:
+            with redirect_stdout(output):
+                analyzer.main()
+        finally:
+            sys.argv = old_argv
+        self.assertIn("http://198.51.100.23/login", output.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()
