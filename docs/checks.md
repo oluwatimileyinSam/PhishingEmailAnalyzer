@@ -70,7 +70,7 @@ An email with no link and no attachment, like a fake bank detail change, gets no
 
 ### IOCs
 
-Every scan ends with a block for a ticket: sender IP (first outside IP in the Received headers, read from the bottom), domains (From, Reply-To, Return-Path and links), URLs, and a SHA256 for each attachment. Add `--report` to save everything to `reports/`.
+Every scan ends with a block for a ticket: sender IP (first outside IP in the Received headers, read from the bottom), domains (From, Reply-To, Return-Path and links), URLs, and a SHA256 for each attachment. URLs, domains and IPs are defanged in the report. Attachment names are left as they are. Add `--raw` for live values and `--report` to save everything to `reports/`.
 
 ### Example
 
@@ -82,8 +82,8 @@ Every scan ends with a block for a ticket: sender IP (first outside IP in the Re
       +15 SPF failed: the sending server is not allowed to send for this domain
       +5 DKIM missing: the email is not signed
       +20 DMARC failed: the email does not match the domain's own rules
-      +15 Reply To goes to a different domain (mailbox.example) than the sender (northwlndco.example)
-      +20 Display name uses 'northwind' but the sender domain is northwlndco.example
+      +15 Reply To goes to a different domain (mailbox[.]example) than the sender (northwlndco[.]example)
+      +20 Display name uses 'northwind' but the sender domain is northwlndco[.]example
       +8 Urgency or pressure wording: urgent, immediately, avoid penalties
       +15 Payment or bank detail request: bank details, changed our bank, new account number, outstanding invoice
       +10 Tells you not to verify by phone: do not call, phone line is down

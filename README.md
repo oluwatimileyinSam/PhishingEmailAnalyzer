@@ -47,6 +47,7 @@ Command line:
 
     python3 analyzer.py samples/bank_change.eml
     python3 analyzer.py samples/link_phish.eml --report
+    python3 analyzer.py samples/link_phish.eml --raw
     python3 make_test_files.py
     python3 file_scanner.py file_samples/report.pdf
 
@@ -58,6 +59,8 @@ Every email scan ends with a MITRE ATT&CK section and an IOC block ready to past
 2. Domains: from the From, Reply-To and Return-Path headers and every link.
 3. URLs: every link in the email body.
 4. Attachment SHA256: one hash per attachment, ready for a VirusTotal search.
+
+Links, domains and IPs in the report are defanged (`https://evil.example` becomes `hxxps[://]evil[.]example`), so nobody can click a phishing link from a ticket by mistake. Add `--raw` when you need the live values for a lookup. Do not paste raw output into a ticket or chat.
 
 MITRE ATT&CK tags:
 
@@ -73,20 +76,20 @@ Example from `python3 analyzer.py samples/link_phish.eml`:
       T1566.002  Phishing: Spearphishing Link
 
     ===== IOCs (copy into ticket) =====
-    Sender IP: 203.0.113.45
+    Sender IP: 203[.]0[.]113[.]45
     Domains:
-      northwindbank.example
-      northwind-secure.example
+      northwindbank[.]example
+      northwind-secure[.]example
     URLs:
-      http://198.51.100.23/login
-      https://www.northwindbank.example/login
+      hxxp[://]198[.]51[.]100[.]23/login
+      hxxps[://]www[.]northwindbank[.]example/login
     Attachment SHA256:
       a13a5c284de182861e003fbb219adb3ef1f128fad8e3e81fe3eb6287ff68bf23  Statement_Nov.pdf.exe
     ===================================
 
 ## Running tests
 
-46 unit tests cover the email analyzer (using the sample emails in samples/) and the file scanner. VirusTotal is mocked, so no API key or network is needed. GitHub Actions runs them on every push.
+54 unit tests cover the email analyzer (using the sample emails in samples/) and the file scanner. VirusTotal is mocked, so no API key or network is needed. GitHub Actions runs them on every push.
 
     python3 -m unittest discover -s tests -v
 
@@ -99,7 +102,7 @@ Example from `python3 analyzer.py samples/link_phish.eml`:
 
 ## Skills shown
 
-Phishing analysis, email header analysis (SPF, DKIM, DMARC), IOC extraction, MITRE ATT&CK mapping, malware file triage, Microsoft Graph API, inbox rule monitoring, alerting with Telegram, Flask, SQLite, secure secret handling with environment variables.
+Phishing analysis, email header analysis (SPF, DKIM, DMARC), IOC extraction and defanging, MITRE ATT&CK mapping, malware file triage, Microsoft Graph API, inbox rule monitoring, alerting with Telegram, Flask, SQLite, secure secret handling with environment variables.
 
 ## Honest limits
 
