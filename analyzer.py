@@ -322,6 +322,30 @@ def defang(text):
     return text.replace(".", "[.]")
 
 
+# Finds URLs, IP addresses and domains inside a normal sentence
+DEFANG_PATTERN = re.compile(
+    r"""https?://[^\s"'<>]+"""
+    r"|\d{1,3}(?:\.\d{1,3}){3}"
+    r"|[\w-]+(?:\.[\w-]+)*\.(?:xn--[\w-]+|[^\W\d_]{2,})",
+    re.I,
+)
+
+# These reasons name a file, not a link, so invoice.pdf.exe stays readable
+ATTACHMENT_REASONS = (
+    "Double extension", "Risky attachment", "Macro enabled", "Archive attachment",
+)
+
+
+def defang_text(text):
+    return DEFANG_PATTERN.sub(lambda match: defang(match.group(0)), text)
+
+
+def defang_reason(reason):
+    if reason.startswith(ATTACHMENT_REASONS):
+        return reason
+    return defang_text(reason)
+
+
 def format_iocs(iocs):
     lines = []
     lines.append("===== IOCs (copy into ticket) =====")
@@ -471,8 +495,8 @@ def analyze_email(msg):
 
 def format_report(result):
     lines = []
-    lines.append("From: " + result["from"])
-    lines.append("Subject: " + result["subject"])
+    lines.append("From: " + defang_text(result["from"]))
+    lines.append("Subject: " + defang_text(result["subject"]))
     lines.append("")
     lines.append("Risk score: " + str(result["score"]) + " / 100 (" + result["level"] + ")")
     lines.append("")
@@ -480,7 +504,7 @@ def format_report(result):
     if result["findings"]:
         lines.append("Reasons:")
         for points, reason in result["findings"]:
-            lines.append("  +" + str(points) + " " + reason)
+            lines.append("  +" + str(points) + " " + defang_reason(reason))
         lines.append("")
         lines.append("What to do:")
         number = 1
