@@ -314,20 +314,28 @@ def extract_iocs(msg):
     }
 
 
+def defang(text):
+    # Break a URL, domain or IP so nobody can click it by mistake.
+    # https://evil.com becomes hxxps[://]evil[.]com
+    text = re.sub(r"^http", "hxxp", text, flags=re.I)
+    text = text.replace("://", "[://]")
+    return text.replace(".", "[.]")
+
+
 def format_iocs(iocs):
     lines = []
     lines.append("===== IOCs (copy into ticket) =====")
-    lines.append("Sender IP: " + (iocs["sender_ip"] or "not found"))
+    lines.append("Sender IP: " + defang(iocs["sender_ip"] or "not found"))
     lines.append("Domains:")
     if iocs["domains"]:
         for domain in iocs["domains"]:
-            lines.append("  " + domain)
+            lines.append("  " + defang(domain))
     else:
         lines.append("  none")
     lines.append("URLs:")
     if iocs["urls"]:
         for url in iocs["urls"]:
-            lines.append("  " + url)
+            lines.append("  " + defang(url))
     else:
         lines.append("  none")
     lines.append("Attachment SHA256:")
