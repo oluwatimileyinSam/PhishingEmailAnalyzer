@@ -108,6 +108,10 @@ Phishing analysis, email header analysis (SPF, DKIM, DMARC), IOC extraction and 
 
 This is one layer of defense, not a full antivirus. The checks are rule based, so some safe items are flagged and some attacks are missed. Only test files and a test mailbox should be used. Read docs/security.md before you trust it with anything real.
 
+## License
+
+MIT. See [LICENSE](LICENSE).
+
 ## Author
 
 Oluwatimileyin Fagoyinbo | [LinkedIn](https://linkedin.com/in/oluwatimileyin-fagoyinbo-b08885247)
