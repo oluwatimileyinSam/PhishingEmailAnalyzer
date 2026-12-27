@@ -7,6 +7,7 @@ import urllib.request
 from dotenv import load_dotenv
 
 import store
+from analyzer import defang_reason, defang_text
 from paths import path_in_app
 
 
@@ -23,10 +24,11 @@ def is_configured():
 
 
 def format_alert(alert):
-    lines = [alert["level"] + ": " + alert["title"]]
+    # Telegram turns any domain into a tappable link, so defang them first
+    lines = [alert["level"] + ": " + defang_text(alert["title"])]
 
     for points, reason in alert["reasons"]:
-        lines.append("+" + str(points) + " " + reason)
+        lines.append("+" + str(points) + " " + defang_reason(reason))
 
     for note in alert.get("notes", []):
         lines.append(note)
@@ -46,7 +48,11 @@ def send_telegram(text):
     if not token or not chat_id:
         return False, "Telegram is not set up. Add TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID to the .env file."
 
-    body = json.dumps({"chat_id": chat_id, "text": text}).encode("utf-8")
+    body = json.dumps({
+        "chat_id": chat_id,
+        "text": text,
+        "link_preview_options": {"is_disabled": True},
+    }).encode("utf-8")
     request = urllib.request.Request(
         "https://api.telegram.org/bot" + token + "/sendMessage",
         data=body,
