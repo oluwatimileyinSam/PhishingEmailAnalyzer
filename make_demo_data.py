@@ -4,6 +4,7 @@ import os
 os.environ["WATCHER_DB"] = "demo.db"
 
 import store
+from analyzer import defang_text
 
 ALERTS = [
     (6, 9, "MEDIUM", "Risky email from billing@acme-payments.example: Invoice 4471", "+35 Copies an earlier email from billing@acme.example (2026-11-01) but comes from a different domain: billing@acme-payments.example"),
@@ -20,6 +21,13 @@ ALERTS = [
 ]
 
 
+def clean(line):
+    # Same rule as the real alerts: defang links, keep attachment names readable
+    if "attachment" in line.lower():
+        return line
+    return defang_text(line)
+
+
 def main():
     path = store.DB_FILE
     if os.path.exists(path):
@@ -30,9 +38,10 @@ def main():
     for days_back, hour, level, title, reasons in ALERTS:
         day = (now - datetime.timedelta(days=days_back)).strftime("%Y-%m-%d")
         created = day + " " + str(hour).zfill(2) + ":15:00"
+        title = clean(title)
         lines = [level + ": " + title]
         if reasons:
-            lines.append(reasons)
+            lines = lines + [clean(line) for line in reasons.split("\n")]
         lines.append("")
         lines.append("What to do:")
         lines.append("1. Open the mailbox rules and check that you created this rule yourself.")

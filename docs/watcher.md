@@ -75,7 +75,7 @@ Alerts: a new or changed rule with any warning, and every removed rule (INFO).
 2. Each attachment goes through the file scanner. The email takes the higher of the two scores.
 3. Clone phishing: the body is compared with recent emails. If it copies an earlier email but comes from a different domain (35 points), a different address (20), or the same sender with links to new domains (30), it is flagged. Replies are skipped.
 
-Emails that score 30 or more send a Telegram alert. Every alert is also saved for the dashboard.
+Emails that score 30 or more send a Telegram alert. Every alert is also saved for the dashboard. Domains, links and IPs in alerts are defanged. Attachment names are left as they are.
 
 ## When something goes wrong
 

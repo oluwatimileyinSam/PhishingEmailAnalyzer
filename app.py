@@ -7,7 +7,9 @@ from dotenv import load_dotenv
 from flask import Flask, abort, redirect, render_template, request, session, url_for
 
 import store
-from analyzer import analyze_email, load_email_bytes
+from analyzer import (
+    analyze_email, defang_reason, defang_text, format_iocs, format_mitre, load_email_bytes,
+)
 from dashboard_data import LEVELS, read_alert, read_alert_list, read_dashboard
 from file_scanner import scan_file
 from paths import path_in_app
@@ -19,6 +21,10 @@ app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "")
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = os.environ.get("APP_ENV") == "production"
+
+# Used in the templates as {{ value | defang }}
+app.jinja_env.filters["defang"] = defang_text
+app.jinja_env.filters["defang_reason"] = defang_reason
 
 APP_PASSWORD = os.environ.get("APP_PASSWORD", "")
 
@@ -117,6 +123,7 @@ def alert_detail(alert_id):
 @login_required
 def email_page():
     result = None
+    ticket = ""
     error = None
 
     if request.method == "POST":
@@ -130,10 +137,11 @@ def email_page():
             try:
                 msg = load_email_bytes(uploaded.read())
                 result = analyze_email(msg)
+                ticket = "\n".join(format_mitre(result["mitre"]) + [""] + format_iocs(result["iocs"]))
             except Exception:
                 error = "This file could not be read as an email."
 
-    return render_template("email.html", result=result, error=error, active="email")
+    return render_template("email.html", result=result, ticket=ticket, error=error, active="email")
 
 
 @app.route("/file", methods=["GET", "POST"])

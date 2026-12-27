@@ -18,15 +18,15 @@
 
 {% if result %}
 <div class="card">
-  <p><strong>From:</strong> {{ result["from"] }}</p>
-  <p><strong>Subject:</strong> {{ result["subject"] }}</p>
+  <p><strong>From:</strong> {{ result["from"] | defang }}</p>
+  <p><strong>Subject:</strong> {{ result["subject"] | defang }}</p>
   <p><span class="score">{{ result.score }} / 100</span> {{ badge(result.level) }}</p>
 
   {% if result.findings %}
   <h2>Reasons</h2>
   <ul>
     {% for points, reason in result.findings %}
-    <li><span class="plus">+{{ points }}</span>{{ reason }}</li>
+    <li><span class="plus">+{{ points }}</span>{{ reason | defang_reason }}</li>
     {% endfor %}
   </ul>
   <h2>What to do</h2>
@@ -39,6 +39,11 @@
     <li>{{ line }}</li>
     {% endfor %}
   </ol>
+</div>
+
+<div class="card">
+  <h2>For the ticket</h2>
+  <pre class="text">{{ ticket }}</pre>
 </div>
 {% endif %}
 
