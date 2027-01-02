@@ -59,6 +59,10 @@ Protected brands are set in `BRANDS` at the top of analyzer.py.
 | Macro enabled Office file (.docm, .xlsm, .pptm) | 15 |
 | Archive (.zip, .rar, .7z, .iso, .img) | 5 |
 
+### Broken emails
+
+A fake charset name or a broken link does not stop the scan. The text is read as well as possible and every check still runs.
+
 ### MITRE ATT&CK tags
 
 | Technique | When |

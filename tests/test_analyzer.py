@@ -28,6 +28,15 @@ def reasons(result):
     return " ".join(reason for points, reason in result["findings"])
 
 
+def scan_body(body, kind="html", charset="utf-8"):
+    """Scan a small test email with the given body."""
+    raw = (
+        "From: sender@mail.example\nSubject: Hello\nMIME-Version: 1.0\n"
+        "Content-Type: text/" + kind + "; charset=" + charset + "\n\n" + body + "\n"
+    )
+    return analyzer.analyze_email(analyzer.load_email_bytes(raw.encode("utf-8")))
+
+
 class TestSafeEmail(unittest.TestCase):
     def setUp(self):
         self.result = scan("safe.eml")
@@ -161,6 +170,17 @@ class TestHelpers(unittest.TestCase):
         total = sum(points for points, reason in result["findings"])
         self.assertGreater(total, 100)
         self.assertEqual(result["score"], 100)
+
+
+class TestBrokenEmails(unittest.TestCase):
+    def test_unknown_charset_is_still_scanned(self):
+        result = scan_body("<p>Verify your password</p>", charset="x-fake")
+        self.assertIn("Asks for a password or login", reasons(result))
+
+    def test_broken_link_does_not_stop_the_scan(self):
+        result = scan_body('<a href="https://[bad">bank.example</a> Verify your password')
+        self.assertIn("Asks for a password or login", reasons(result))
+        self.assertIn("the link goes to an unreadable address", reasons(result))
 
 
 class TestReportOutput(unittest.TestCase):

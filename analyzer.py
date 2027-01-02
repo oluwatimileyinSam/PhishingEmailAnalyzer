@@ -60,7 +60,11 @@ def get_host(url):
     url = url.strip()
     if "://" not in url:
         url = "http://" + url
-    host = urlparse(url).hostname
+    try:
+        host = urlparse(url).hostname
+    except ValueError:
+        # A broken link like https://[bad makes urlparse stop with an error
+        return ""
     if host is None:
         return ""
     host = host.lower()
@@ -73,7 +77,13 @@ def get_html(msg):
     body = msg.get_body(preferencelist=("html", "plain"))
     if body is None:
         return ""
-    return body.get_content()
+    try:
+        return body.get_content()
+    except (LookupError, ValueError):
+        # The sender picks the charset name, so it can be one that does not
+        # exist. Read the text anyway instead of stopping the whole scan.
+        data = body.get_payload(decode=True) or b""
+        return data.decode("utf-8", errors="replace")
 
 
 def get_text(msg):
@@ -162,7 +172,7 @@ def check_links(msg):
             shown_host = get_host(text)
 
         if shown_host and shown_host != real_host:
-            findings.append((20, "Link text shows " + shown_host + " but the link goes to " + real_host))
+            findings.append((20, "Link text shows " + shown_host + " but the link goes to " + (real_host or "an unreadable address")))
 
         if re.fullmatch(r"\d{1,3}(\.\d{1,3}){3}", real_host):
             findings.append((20, "Link goes to a raw IP address (" + real_host + ") instead of a domain name"))
