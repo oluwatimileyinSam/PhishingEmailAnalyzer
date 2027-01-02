@@ -63,6 +63,10 @@ HTML codes (`&#117;rgent`), invisible characters inside a word and curly apostro
 | Macro enabled Office file (.docm, .xlsm, .pptm) | 15 |
 | Archive (.zip, .rar, .7z, .iso, .img) | 5 |
 
+### Reported emails (an email attached to an email)
+
+The command line and the web page scan the outer email and every email attached to it. The highest score is shown, with a note that says which one it is. Only one level is opened: an email inside an attached email is not scanned. The mailbox watcher does not open attached emails.
+
 ### Broken emails
 
 A fake charset name or a broken link does not stop the scan. The text is read as well as possible and every check still runs.

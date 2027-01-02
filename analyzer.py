@@ -561,10 +561,41 @@ def analyze_email(msg):
     }
 
 
+def find_attached_emails(msg):
+    emails = []
+    for part in msg.iter_attachments():
+        name = (part.get_filename() or "").lower()
+        if part.get_content_type() == "message/rfc822":
+            emails.append(part.get_content())
+        elif name.endswith(".eml"):
+            emails.append(load_email_bytes(part.get_payload(decode=True) or b""))
+    return emails
+
+
+def analyze_reported_email(msg):
+    # Staff report phishing by forwarding it as an attachment, so the attack is
+    # inside the attached email. Everything is scanned and the highest score
+    # wins. An attacker cannot get a low score by attaching a harmless email.
+    outer = analyze_email(msg)
+    best = outer
+    attached = [analyze_email(item) for item in find_attached_emails(msg)]
+    for result in attached:
+        if result["score"] > best["score"]:
+            best = result
+
+    if best is not outer:
+        best["note"] = "This result is for an email attached to: " + outer["subject"]
+    elif attached:
+        best["note"] = "Attached emails were scanned too. None scored higher than this one."
+    return best
+
+
 def format_report(result, raw=False):
     clean = keep_raw if raw else defang_text
     clean_reason = keep_raw if raw else defang_reason
     lines = []
+    if "note" in result:
+        lines.append("Note: " + clean(result["note"]))
     lines.append("From: " + clean(result["from"]))
     lines.append("Subject: " + clean(result["subject"]))
     lines.append("")
@@ -619,7 +650,7 @@ def main():
 
     email_path = paths[0]
     msg = load_email(email_path)
-    result = analyze_email(msg)
+    result = analyze_reported_email(msg)
 
     text = format_report(result, want_raw)
     print(text)

@@ -48,6 +48,7 @@ Command line:
     python3 analyzer.py samples/bank_change.eml
     python3 analyzer.py samples/link_phish.eml --report
     python3 analyzer.py samples/link_phish.eml --raw
+    python3 analyzer.py samples/reported_phish.eml
     python3 make_test_files.py
     python3 file_scanner.py file_samples/report.pdf
 
@@ -61,6 +62,8 @@ Every email scan ends with a MITRE ATT&CK section and an IOC block ready to past
 4. Attachment SHA256: one hash per attachment, ready for a VirusTotal search.
 
 Links, domains and IPs in the report are defanged (`https://evil.example` becomes `hxxps[://]evil[.]example`), so nobody can click a phishing link from a ticket by mistake. Add `--raw` when you need the live values for a lookup. Do not paste raw output into a ticket or chat. Telegram alerts and the web scan page are defanged too, because Telegram turns any domain into a tappable link.
+
+Reported emails: when staff forward a suspicious email as an attachment, the tool scans the attached email too and shows the result with the highest score.
 
 MITRE ATT&CK tags:
 
@@ -89,7 +92,7 @@ Example from `python3 analyzer.py samples/link_phish.eml`:
 
 ## Running tests
 
-77 unit tests cover the email analyzer (using the sample emails in samples/), the file scanner, the Telegram alert text and the web scan page. VirusTotal and Telegram are mocked, so no API key or network is needed. GitHub Actions runs them on every push.
+82 unit tests cover the email analyzer (using the sample emails in samples/), the file scanner, the Telegram alert text and the web scan page. VirusTotal and Telegram are mocked, so no API key or network is needed. GitHub Actions runs them on every push.
 
     python3 -m unittest discover -s tests -v
 

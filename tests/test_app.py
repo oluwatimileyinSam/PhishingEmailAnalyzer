@@ -45,6 +45,12 @@ class TestEmailPage(unittest.TestCase):
         self.assertIn("T1566.002", page)
         self.assertIn("Statement_Nov.pdf.exe", page)
 
+    def test_reported_email_shows_the_attack_inside(self):
+        self.log_in()
+        page = self.scan("reported_phish.eml")
+        self.assertIn("attached to: Is this email real?", page)
+        self.assertIn("100 / 100", page)
+
     def test_safe_email_still_works(self):
         self.log_in()
         self.assertIn("NO WARNINGS", self.scan("safe.eml"))

@@ -8,7 +8,7 @@ from flask import Flask, abort, redirect, render_template, request, session, url
 
 import store
 from analyzer import (
-    analyze_email, defang_reason, defang_text, format_iocs, format_mitre, load_email_bytes,
+    analyze_reported_email, defang_reason, defang_text, format_iocs, format_mitre, load_email_bytes,
 )
 from dashboard_data import LEVELS, read_alert, read_alert_list, read_dashboard
 from file_scanner import scan_file
@@ -136,7 +136,7 @@ def email_page():
         else:
             try:
                 msg = load_email_bytes(uploaded.read())
-                result = analyze_email(msg)
+                result = analyze_reported_email(msg)
                 ticket = "\n".join(format_mitre(result["mitre"]) + [""] + format_iocs(result["iocs"]))
             except Exception:
                 error = "This file could not be read as an email."

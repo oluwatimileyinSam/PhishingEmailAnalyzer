@@ -18,6 +18,9 @@
 
 {% if result %}
 <div class="card">
+  {% if result.note %}
+  <p><strong>Note:</strong> {{ result.note | defang }}</p>
+  {% endif %}
   <p><strong>From:</strong> {{ result["from"] | defang }}</p>
   <p><strong>Subject:</strong> {{ result["subject"] | defang }}</p>
   <p><span class="score">{{ result.score }} / 100</span> {{ badge(result.level) }}</p>

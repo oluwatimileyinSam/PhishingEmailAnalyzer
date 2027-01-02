@@ -234,6 +234,33 @@ class TestTypedLinks(unittest.TestCase):
         self.assertNotIn("Link", reasons(result))
 
 
+class TestReportedEmail(unittest.TestCase):
+    def load(self, name):
+        return analyzer.load_email(os.path.join(SAMPLES, name))
+
+    def test_attack_inside_the_report_is_found(self):
+        result = analyzer.analyze_reported_email(self.load("reported_phish.eml"))
+        self.assertEqual(result["score"], 100)
+        self.assertEqual(result["iocs"]["sender_ip"], "203.0.113.45")
+        self.assertIn("attached to: Is this email real?", analyzer.format_report(result))
+
+    def test_eml_sent_as_a_normal_file(self):
+        outer = self.load("safe.eml")
+        with open(os.path.join(SAMPLES, "link_phish.eml"), "rb") as f:
+            outer.add_attachment(f.read(), maintype="application", subtype="octet-stream", filename="mail.eml")
+        self.assertEqual(analyzer.analyze_reported_email(outer)["score"], 100)
+
+    def test_harmless_attachment_cannot_lower_the_score(self):
+        outer = self.load("link_phish.eml")
+        outer.add_attachment(self.load("safe.eml"))
+        result = analyzer.analyze_reported_email(outer)
+        self.assertEqual(result["score"], 100)
+        self.assertIn("None scored higher", result["note"])
+
+    def test_normal_email_has_no_note(self):
+        self.assertNotIn("note", analyzer.analyze_reported_email(self.load("link_phish.eml")))
+
+
 class TestReportOutput(unittest.TestCase):
     def test_format_report_sections(self):
         text = analyzer.format_report(scan("link_phish.eml"))
