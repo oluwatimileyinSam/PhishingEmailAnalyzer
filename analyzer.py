@@ -7,6 +7,7 @@ from datetime import datetime
 from email import policy
 from email.parser import BytesParser
 from email.utils import parseaddr
+from html import unescape
 from urllib.parse import urlparse
 
 BRANDS = ["northwind"]
@@ -86,10 +87,21 @@ def get_html(msg):
         return data.decode("utf-8", errors="replace")
 
 
+def decode_entities(text):
+    # HTML can write any letter as a code: &#117; is "u" and &amp; is "&".
+    # Only codes that end with ; are decoded, so ?a=1&copy=2 in a link is safe.
+    return re.sub(r"&(?:#\d+|#x[0-9a-f]+|\w+);", lambda match: unescape(match.group(0)), text, flags=re.I)
+
+
+# Characters with no width. They split a word without the reader seeing it.
+INVISIBLE = re.compile("[\u00ad\u200b\u200c\u200d\u2060\ufeff]")
+
+
 def get_text(msg):
     subject = str(msg["Subject"] or "")
     body = re.sub(r"<[^>]+>", " ", get_html(msg))
-    text = subject + " " + body
+    text = subject + " " + decode_entities(body)
+    text = INVISIBLE.sub("", text).replace("\u2019", "'")
     return " ".join(text.lower().split())
 
 
@@ -164,7 +176,8 @@ def check_links(msg):
     links = re.findall(r"""<a\s[^>]*href=["']([^"']+)["'][^>]*>(.*?)</a>""", html, re.I | re.S)
 
     for href, text in links:
-        text = re.sub(r"<[^>]+>", "", text).strip()
+        href = decode_entities(href)
+        text = decode_entities(re.sub(r"<[^>]+>", "", text)).strip()
         real_host = get_host(href)
 
         shown_host = ""
@@ -270,7 +283,8 @@ def find_urls(msg):
     urls = []
     html = get_html(msg)
     found = re.findall(r"""href=["']([^"']+)["']""", html, re.I)
-    found = found + re.findall(r"""https?://[^\s"'<>]+""", html, re.I)
+    found = [decode_entities(url) for url in found]
+    found = found + re.findall(r"""https?://[^\s"'<>]+""", decode_entities(html), re.I)
     for url in found:
         url = url.strip()
         if url.lower().startswith("mailto:"):

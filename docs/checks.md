@@ -50,6 +50,8 @@ Protected brands are set in `BRANDS` at the top of analyzer.py.
 | Password or login request ("verify your password", "confirm your identity") | 12 |
 | Tells you not to verify by phone ("do not call", "phone line is down") | 10 |
 
+HTML codes (`&#117;rgent`), invisible characters inside a word and curly apostrophes are turned into normal text first, so they cannot hide a phrase.
+
 ### Attachments
 
 | Check | Points |

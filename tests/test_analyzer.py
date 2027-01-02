@@ -183,6 +183,31 @@ class TestBrokenEmails(unittest.TestCase):
         self.assertIn("the link goes to an unreadable address", reasons(result))
 
 
+class TestHiddenText(unittest.TestCase):
+    def test_words_written_as_html_codes(self):
+        result = scan_body("&#118;erify&nbsp;your&#x20;password")
+        self.assertIn("verify your password", reasons(result))
+
+    def test_invisible_characters_inside_a_word(self):
+        result = scan_body("ver&#8203;ify your pass\u200bword")
+        self.assertIn("verify your password", reasons(result))
+
+    def test_curly_apostrophe(self):
+        self.assertIn("don't call", reasons(scan_body("Please don\u2019t call me")))
+
+    def test_url_is_the_one_the_browser_opens(self):
+        result = scan_body('<a href="https://evil.example/?a=1&amp;b=2">open</a>')
+        self.assertEqual(result["iocs"]["urls"], ["https://evil.example/?a=1&b=2"])
+
+    def test_link_host_written_as_html_codes(self):
+        result = scan_body('<a href="http&#58;//203.0.113.9/x">open</a>')
+        self.assertIn("raw IP address (203.0.113.9)", reasons(result))
+
+    def test_normal_link_parameters_are_kept(self):
+        result = scan_body('<a href="https://shop.example/?a=1&copy=2">open</a>')
+        self.assertEqual(result["iocs"]["urls"], ["https://shop.example/?a=1&copy=2"])
+
+
 class TestReportOutput(unittest.TestCase):
     def test_format_report_sections(self):
         text = analyzer.format_report(scan("link_phish.eml"))
