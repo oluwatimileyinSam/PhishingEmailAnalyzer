@@ -208,6 +208,32 @@ class TestHiddenText(unittest.TestCase):
         self.assertEqual(result["iocs"]["urls"], ["https://shop.example/?a=1&copy=2"])
 
 
+class TestTypedLinks(unittest.TestCase):
+    def test_raw_ip_in_a_plain_text_email(self):
+        result = scan_body("Log in at http://203.0.113.9/login now", kind="plain")
+        self.assertIn("raw IP address (203.0.113.9)", reasons(result))
+        self.assertEqual([tag[0] for tag in result["mitre"]], ["T1566.002"])
+
+    def test_shortener_in_angle_brackets(self):
+        result = scan_body("Open <https://bit.ly/abc>", kind="plain")
+        self.assertIn("URL shortener (bit.ly)", reasons(result))
+
+    def test_sentence_marks_are_not_part_of_the_url(self):
+        result = scan_body("See https://evil.example/a. Or (https://evil.example/b), ok?", kind="plain")
+        self.assertEqual(result["iocs"]["urls"], ["https://evil.example/a", "https://evil.example/b"])
+
+    def test_brackets_inside_a_url_are_kept(self):
+        self.assertEqual(analyzer.trim_url("https://wiki.example/A_(b)"), "https://wiki.example/A_(b)")
+
+    def test_same_link_is_not_counted_twice(self):
+        result = scan_body('<a href="http://203.0.113.9/x">http://203.0.113.9/x</a>')
+        self.assertEqual(reasons(result).count("raw IP address"), 1)
+
+    def test_normal_typed_link_adds_no_points(self):
+        result = scan_body("See https://shop.example/help", kind="plain")
+        self.assertNotIn("Link", reasons(result))
+
+
 class TestReportOutput(unittest.TestCase):
     def test_format_report_sections(self):
         text = analyzer.format_report(scan("link_phish.eml"))

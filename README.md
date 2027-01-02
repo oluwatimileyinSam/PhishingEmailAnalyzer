@@ -89,7 +89,7 @@ Example from `python3 analyzer.py samples/link_phish.eml`:
 
 ## Running tests
 
-71 unit tests cover the email analyzer (using the sample emails in samples/), the file scanner, the Telegram alert text and the web scan page. VirusTotal and Telegram are mocked, so no API key or network is needed. GitHub Actions runs them on every push.
+77 unit tests cover the email analyzer (using the sample emails in samples/), the file scanner, the Telegram alert text and the web scan page. VirusTotal and Telegram are mocked, so no API key or network is needed. GitHub Actions runs them on every push.
 
     python3 -m unittest discover -s tests -v
 

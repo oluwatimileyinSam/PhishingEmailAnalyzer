@@ -170,9 +170,40 @@ def check_sender(msg):
     return findings
 
 
+def trim_url(url):
+    # In a sentence the full stop or bracket after a link is not part of it
+    while url:
+        if url[-1] in ".,;:!?*'":
+            url = url[:-1]
+        elif url[-1] == ")" and url.count(")") > url.count("("):
+            url = url[:-1]
+        elif url[-1] == "]" and url.count("]") > url.count("["):
+            url = url[:-1]
+        else:
+            break
+    return url
+
+
+def find_typed_urls(html):
+    # Links typed as normal text. Mail apps make these clickable too.
+    found = re.findall(r"""https?://[^\s"'<>]+""", decode_entities(html), re.I)
+    return [trim_url(url) for url in found]
+
+
+def check_host(host):
+    findings = []
+    if re.fullmatch(r"\d{1,3}(\.\d{1,3}){3}", host):
+        findings.append((20, "Link goes to a raw IP address (" + host + ") instead of a domain name"))
+
+    if host in SHORTENERS:
+        findings.append((10, "Link uses a URL shortener (" + host + ") that hides the real destination"))
+    return findings
+
+
 def check_links(msg):
     findings = []
     html = get_html(msg)
+    checked = []
     links = re.findall(r"""<a\s[^>]*href=["']([^"']+)["'][^>]*>(.*?)</a>""", html, re.I | re.S)
 
     for href, text in links:
@@ -187,11 +218,16 @@ def check_links(msg):
         if shown_host and shown_host != real_host:
             findings.append((20, "Link text shows " + shown_host + " but the link goes to " + (real_host or "an unreadable address")))
 
-        if re.fullmatch(r"\d{1,3}(\.\d{1,3}){3}", real_host):
-            findings.append((20, "Link goes to a raw IP address (" + real_host + ") instead of a domain name"))
+        findings = findings + check_host(real_host)
+        checked.append(real_host)
 
-        if real_host in SHORTENERS:
-            findings.append((10, "Link uses a URL shortener (" + real_host + ") that hides the real destination"))
+    # Remove the HTML tags, but keep a link written as <https://...>
+    visible = re.sub(r"<(?!https?://)[^>]+>", " ", html, flags=re.I)
+    for url in find_typed_urls(visible):
+        host = get_host(url)
+        if host not in checked:
+            findings = findings + check_host(host)
+            checked.append(host)
 
     return findings
 
@@ -284,7 +320,7 @@ def find_urls(msg):
     html = get_html(msg)
     found = re.findall(r"""href=["']([^"']+)["']""", html, re.I)
     found = [decode_entities(url) for url in found]
-    found = found + re.findall(r"""https?://[^\s"'<>]+""", decode_entities(html), re.I)
+    found = found + find_typed_urls(html)
     for url in found:
         url = url.strip()
         if url.lower().startswith("mailto:"):

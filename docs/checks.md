@@ -41,6 +41,8 @@ Protected brands are set in `BRANDS` at the top of analyzer.py.
 | Link goes to a raw IP address | 20 |
 | Link uses a URL shortener (bit.ly, tinyurl.com and others) | 10 |
 
+The raw IP and shortener checks also read links typed as normal text, because mail apps make those clickable too.
+
 ### Wording
 
 | Check | Points |
